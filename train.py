@@ -2,6 +2,7 @@ import os
 import torch
 import glob
 import json
+import argparse
 from env import ClashRoyaleEnv
 from dqn_agent import DQNAgent
 from pynput import keyboard
@@ -28,21 +29,18 @@ def get_latest_model_path(models_dir="models"):
     model_files = glob.glob(os.path.join(models_dir, "model_*.pth"))
     if not model_files:
         return None
-    model_files.sort()  # Lexicographical sort works for timestamps
+    model_files.sort()
     return model_files[-1]
 
-def train():
-    env = ClashRoyaleEnv()
+def train(url):
+    env = ClashRoyaleEnv(game_url=url)
     agent = DQNAgent(env.state_size, env.action_size)
 
-    # Ensure models directory exists
     os.makedirs("models", exist_ok=True)
 
-    # Load latest model if available
     latest_model = get_latest_model_path("models")
     if latest_model:
         agent.load(os.path.basename(latest_model))
-        # Load epsilon
         meta_path = latest_model.replace("model_", "meta_").replace(".pth", ".json")
         if os.path.exists(meta_path):
             with open(meta_path, "r") as f:
@@ -60,7 +58,7 @@ def train():
             break
 
         state = env.reset()
-        print(f"Episode {ep + 1} starting. Epsilon: {agent.epsilon:.3f}")  # <-- Add this line
+        print(f"Episode {ep + 1} starting. Epsilon: {agent.epsilon:.3f}")
         total_reward = 0
         done = False
         while not done:
@@ -74,7 +72,6 @@ def train():
 
         if ep % 10 == 0:
             agent.update_target_model()
-            # Save model and epsilon every 10 episodes
             timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
             model_path = os.path.join("models", f"model_{timestamp}.pth")
             torch.save(agent.model.state_dict(), model_path)
@@ -83,4 +80,7 @@ def train():
             print(f"Model and epsilon saved to {model_path}")
 
 if __name__ == "__main__":
-    train()
+    parser = argparse.ArgumentParser(description="Train a DQN agent to play Clash Royale.")
+    parser.add_argument("--url", type=str, required=True, help="The URL of the game session.")
+    args = parser.parse_args()
+    train(args.url)

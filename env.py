@@ -4,6 +4,8 @@ import os
 import pyautogui
 import threading
 from dotenv import load_dotenv
+from selenium import webdriver
+from selenium.webdriver.firefox.options import Options
 from Actions import Actions
 from inference_sdk import InferenceHTTPClient
 
@@ -16,8 +18,17 @@ MAX_ALLIES = 10
 SPELL_CARDS = ["Fireball", "Zap", "Arrows", "Tornado", "Rocket", "Lightning", "Freeze"]
 
 class ClashRoyaleEnv:
-    def __init__(self):
+    def __init__(self, game_url):
         self.actions = Actions()
+
+        # Selenium setup
+        options = Options()
+        options.add_argument("--headless")
+        self.driver = webdriver.Firefox(options=options)
+        self.driver.set_window_size(1920, 1080)
+        self.driver.get(game_url)
+        print(f"Navigated to game URL: {game_url}")
+
         self.rf_model = self.setup_roboflow()
         self.card_model = self.setup_card_roboflow()
         self.state_size = 1 + 2 * (MAX_ALLIES + MAX_ENEMIES)
@@ -37,9 +48,7 @@ class ClashRoyaleEnv:
 
         self.prev_elixir = None
         self.prev_enemy_presence = None
-
         self.prev_enemy_princess_towers = None
-
         self.match_over_detected = False
 
     def setup_roboflow(self):

@@ -1,41 +1,45 @@
 import os
-from env import ClashRoyaleEnv
 import time
+import argparse
+from env import ClashRoyaleEnv
 
-def test_card_detection():
-    env = ClashRoyaleEnv()
-    
+
+def test_card_detection(url):
+    env = ClashRoyaleEnv(game_url=url)
+
     print("Testing card detection...")
     print("-" * 50)
-    
-    # Test 1: Capture and save card area
-    print("1. Capturing card area...")
-    card_area_path = os.path.join(os.path.dirname(__file__), 'screenshots', "cards.png")
-    env.actions.capture_card_area(card_area_path)
-    print(f"Card area screenshot saved to: {card_area_path}")
-    
-    # Test 2: Detect cards
-    print("\n2. Detecting cards...")
+
+    # Test 1: Detect cards
+    print("\n1. Detecting cards...")
     cards = env.detect_cards_in_hand()
     print(f"Detected cards: {cards}")
-    
-    if not cards:
-        print("No cards detected. Stopping test.")
+
+    if not cards or all(c == "Unknown" for c in cards):
+        print("No valid cards detected. Stopping test.")
         return
-    
-    # Test 3: Check card positions
+
+    # Test 2: Check card positions
     print("\nCard positions in hand:")
-    for card, position in env.actions.current_card_positions.items():
-        print(f"Card {card} is in position {position} (Key: {env.actions.card_keys[position]})")
-    
-    # Test 4: Try to play each card
+    for i, card_name in enumerate(cards):
+        print(f"Card '{card_name}' is in position {i}")
+
+    # Test 3: Try to play each card
     print("\nTesting card placement...")
-    for card in cards:
-        print(f"\nTrying to play card: {card}")
-        x = env.actions.WIDTH // 2
-        y = env.actions.HEIGHT * 3 // 4
-        env.actions.card_play(x, y, card)
-        time.sleep(2)  # Wait between card plays
+    for i, card in enumerate(cards):
+        if card != "Unknown":
+            print(f"\nTrying to play card: {card} from position {i}")
+            x = env.actions.WIDTH // 2
+            y = env.actions.HEIGHT * 3 // 4
+            # Use the index 'i' to play the card
+            env.actions.card_play(x, y, i)
+            time.sleep(2)  # Wait between card plays
+
 
 if __name__ == "__main__":
-    test_card_detection()
+    parser = argparse.ArgumentParser(
+        description="Test card detection in Clash Royale.")
+    parser.add_argument("--url", type=str, required=True,
+                        help="The URL of the game session.")
+    args = parser.parse_args()
+    test_card_detection(args.url)
